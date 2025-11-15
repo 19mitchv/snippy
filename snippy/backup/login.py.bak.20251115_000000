@@ -1,0 +1,147 @@
+import sys
+import os
+import subprocess
+import tkinter as tk
+from tkinter import messagebox
+
+# Optional Pillow for images; guarded so missing Pillow doesn't crash
+try:
+    from PIL import Image, ImageTk  # type: ignore
+    PIL_AVAILABLE = True
+except Exception:
+    Image = None
+    ImageTk = None
+    PIL_AVAILABLE = False
+
+# DB utilities
+from db_utils import init_db, signup, login
+
+# module-level root reference
+root = None
+
+
+def open_main_menu(user_id, username):
+    """Close login window and launch main menu in a subprocess."""
+    try:
+        global root
+        if root:
+            root.destroy()
+    except Exception:
+        pass
+    # spawn main in a new process so this script can exit cleanly
+    subprocess.Popen([sys.executable, "main.py", str(user_id), username])
+
+
+def handle_login():
+    username = username_entry.get().strip()
+    password = password_entry.get().strip()
+
+    if not username or not password:
+        messagebox.showerror("Error", "Please enter both username and password.")
+        return
+
+    userRow = login(username, password)
+    if userRow:
+        user_id = userRow[0]
+        open_main_menu(user_id, username)
+    else:
+        messagebox.showerror("Error", "Wrong username or password.")
+
+
+def handle_signup():
+    username = username_entry.get().strip()
+    password = password_entry.get().strip()
+
+    if not username or not password:
+        messagebox.showerror("Error", "Please enter both username and password.")
+        return
+
+    if signup(username, password):
+        messagebox.showinfo("Signup", "Account created! You can now log in.")
+    else:
+        messagebox.showerror("Error", "Username already exists.")
+
+
+# --- Build UI (plain tkinter, cute styling) ---
+root = tk.Tk()
+root.title("Snippy Login")
+root.configure(bg="#FFDDE6")  # soft pastel background
+root.geometry("420x560")
+root.resizable(False, False)
+
+# Center a white panel
+panel = tk.Frame(root, width=360, height=460, bg="white", bd=0, highlightthickness=0)
+panel.place(relx=0.5, rely=0.5, anchor="center")
+panel.pack_propagate(False)
+
+# Optional top logo
+if PIL_AVAILABLE:
+    try:
+        logo_path = os.path.join('images', 'snippy.png')
+        if os.path.exists(logo_path):
+            logo_img = Image.open(logo_path).convert('RGBA')
+            logo_img = logo_img.resize((120, 120))
+            logo_photo = ImageTk.PhotoImage(logo_img)
+            logo_lbl = tk.Label(panel, image=logo_photo, bg='white')
+            logo_lbl.image = logo_photo
+            logo_lbl.pack(pady=(18, 6))
+    except Exception:
+        pass
+else:
+    # small cute text logo if images not available
+    logo_lbl = tk.Label(panel, text="Snippy", font=("Helvetica", 20, "bold"), bg='white', fg='#3F0B13')
+    logo_lbl.pack(pady=(18, 6))
+
+# Title
+title = tk.Label(panel, text="Welcome back!", font=("Open Sans", 16, "bold"), bg='white', fg='#3F0B13')
+title.pack(pady=(6, 10))
+
+# Input area
+input_frame = tk.Frame(panel, bg='white')
+input_frame.pack(padx=20, pady=6, fill='x')
+
+username_label = tk.Label(input_frame, text="Username", anchor='w', bg='white', fg='#333')
+username_label.pack(fill='x')
+username_entry = tk.Entry(input_frame, width=28, bd=1, relief='solid')
+username_entry.pack(pady=(4, 10))
+
+password_label = tk.Label(input_frame, text="Password", anchor='w', bg='white', fg='#333')
+password_label.pack(fill='x')
+password_entry = tk.Entry(input_frame, show="*", width=28, bd=1, relief='solid')
+password_entry.pack(pady=(4, 8))
+
+# Buttons (styled)
+button_frame = tk.Frame(panel, bg='white')
+button_frame.pack(pady=(8, 6))
+
+login_btn = tk.Button(button_frame, text="Log in", command=handle_login,
+                      bg='#FFB6C1', fg='#3F0B13', activebackground='#ff9fb1',
+                      font=("Open Sans", 12, "bold"), width=20, height=1, bd=0)
+login_btn.pack(pady=6)
+
+signup_btn = tk.Button(button_frame, text="Create account", command=handle_signup,
+                       bg='white', fg='#444', activebackground='#f0f0f0',
+                       font=("Open Sans", 11), width=20, height=1, bd=1, relief='solid')
+signup_btn.pack()
+
+# Footer small text
+footer = tk.Label(panel, text="Made with ❤️ — Happy studying!", font=("Helvetica", 9), bg='white', fg='#666')
+footer.pack(side='bottom', pady=12)
+
+# Decorative small images (optional)
+if PIL_AVAILABLE:
+    try:
+        ginger_path = os.path.join('images', 'gingerCat.png')
+        if os.path.exists(ginger_path):
+            g = Image.open(ginger_path)
+            g = g.resize((64, 64))
+            g_photo = ImageTk.PhotoImage(g)
+            g_label = tk.Label(panel, image=g_photo, bg='white')
+            g_label.image = g_photo
+            g_label.place(relx=0.95, rely=0.95, anchor='se')
+    except Exception:
+        pass
+
+# Initialize DB and start the UI
+init_db()
+root.mainloop()

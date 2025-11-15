@@ -1,0 +1,85 @@
+import tkinter as tk
+from tkinter import PhotoImage
+import os
+
+
+def run_main_menu(user_id, username):
+    # Initialize database
+    from db_utils import init_db
+    init_db()  # Make sure DB is initialized
+
+    root = tk.Tk()
+    root.title("Snippy — Main Menu")
+    root.configure(bg="#6AC5FE")
+    root.geometry('1024x768')
+
+    # Main container
+    container = tk.Frame(root, bg='#6AC5FE')
+    container.pack(expand=True, fill='both')
+
+    # Optional logo at top
+    logo_path = os.path.join('images', 'snippy.png')
+    if os.path.exists(logo_path):
+        try:
+            img = PhotoImage(file=logo_path)
+            logo_lbl = tk.Label(container, image=img, bg='#6AC5FE')
+            logo_lbl.image = img
+            logo_lbl.pack(pady=(24, 8))
+        except Exception:
+            pass
+
+    # Button grid frame
+    btn_frame = tk.Frame(container, bg='#6AC5FE')
+    btn_frame.pack(pady=36)
+
+    btn_font = ("Open Sans", 18, "bold")
+    btn_cfg = dict(width=20, height=3, font=btn_font, bd=0)
+
+    decks_btn = tk.Button(btn_frame, text="Decks", bg='#FFB6C1', fg='#3F0B13', command=lambda: handle_decks_window(root, user_id, username), **btn_cfg)
+    decks_btn.grid(row=0, column=0, padx=24, pady=14)
+
+    create_btn = tk.Button(btn_frame, text="Create Deck", bg='white', fg='black', command=lambda: handle_create_deck_window(root, user_id), **btn_cfg)
+    create_btn.grid(row=0, column=1, padx=24, pady=14)
+
+    profile_btn = tk.Button(btn_frame, text="Profile", bg='white', fg='black', command=lambda: handle_profile_window(root, user_id, username), **btn_cfg)
+    profile_btn.grid(row=1, column=0, padx=24, pady=14)
+
+    leader_btn = tk.Button(btn_frame, text="Leaderboard", bg='white', fg='black', command=lambda: button4_clicked(root, user_id), **btn_cfg)
+    leader_btn.grid(row=1, column=1, padx=24, pady=14)
+
+    # Footer small text
+    footer = tk.Label(container, text=f"Signed in as {username}", bg='#6AC5FE', fg='#033049')
+    footer.pack(side='bottom', pady=12)
+
+    root.mainloop()
+
+
+# Button handlers
+def handle_decks_window(root, user_id, username):
+    from ui.decks import open_decks_window
+    open_decks_window(root, user_id, username)
+
+
+def handle_create_deck_window(root, user_id):
+    from ui.create_deck import open_create_deck_window
+    open_create_deck_window(root, user_id)
+
+
+def handle_profile_window(root, user_id, username):
+    from ui.profile import open_profile_window
+    open_profile_window(root, user_id, username)
+
+
+def button4_clicked(root, user_id):
+    from ui.leaderboard import open_leaderboard_window
+    open_leaderboard_window(root, user_id)
+
+
+if __name__ == "__main__":
+    import sys
+    if len(sys.argv) >= 3:
+        user_id = int(sys.argv[1])
+        username = sys.argv[2]
+        run_main_menu(user_id, username)
+    else:
+        print("Error: main.py requires user_id and username as arguments.")
